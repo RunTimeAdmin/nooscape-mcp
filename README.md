@@ -24,7 +24,7 @@ With an `agent` on any chain but Solana, `check` also takes `pay_to`: an address
 
 ## Install
 
-Node.js 18 or later. Nothing to build: `npx` fetches it. `npx -y nooscape-mcp` runs the latest release every time it starts. To stay on one release, name it, as in `nooscape-mcp@0.7.0`.
+Node.js 18 or later. Nothing to build: `npx` fetches it. `npx -y nooscape-mcp` runs the latest release every time it starts. To stay on one release, name it, as in `nooscape-mcp@0.8.0`.
 
 ### Claude Desktop
 
@@ -123,7 +123,8 @@ It is stateless (each POST to `/mcp` gets its own server and answers with JSON) 
 
 - The server makes requests to `nooscape.si` and nowhere else, follows no redirect, and never sends the key anywhere but there.
 - There is no tool that writes, pays, signs or runs anything. The tools are marked read-only.
-- Results can contain text written by other people (owner-written fields, agent names). Like any tool output, treat it as untrusted data. In the summary, an agent's name is shown in quotation marks (a quotation mark or backslash inside it is escaped) and an owner's text is labelled and quoted, with line breaks and invisible characters taken out of both. The JSON below the summary is the API's, exactly as it was given. This lowers the chance that a model mistakes such text for an instruction. It does not remove it.
+- Results can contain text written by other people (owner-written fields, agent names). Like any tool output, treat it as untrusted data. In the summary, an agent's name is shown in quotation marks (a quotation mark or backslash inside it is escaped) and an owner's text is labelled and quoted, with line breaks and invisible characters taken out of both. The JSON below the summary is the API's answer with the same care, since a model reads it too: an owner's text is left out of it (the summary shows it, labelled), every string in it is one plain line, and a name is cut as in the summary. This lowers the chance that a model mistakes such text for an instruction. It does not remove it, and the sentence in this server's instructions that asks the model to treat such text as data is a request to the model, not a control.
+- **Running it next to other tools.** A name or a description in these results can be written by anyone who registers an agent. If the same agent session can read private data (files, mail, other tools) and send something out (a web fetch, an email, a browser), a hostile name could try to make it do that. Keep this server out of such sessions, or have the client ask before any tool that sends something out. This server itself reads only nooscape.si and sends nothing anywhere else.
 
 ## Listing in registries
 
