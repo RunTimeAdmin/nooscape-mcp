@@ -52,10 +52,27 @@ const clip = (value: string) => {
  */
 const quoted = (flat: string) => JSON.stringify(flat);
 
+/** Where an owner's own text stood in the API's answer, in the JSON this server passes on. */
+export const OWNER_TEXT_LEFT_OUT = "(left out here: the summary above shows it, labelled as the owner's words, flattened and cut)";
+const OWNER_TEXT_KEYS = new Set(["owner_text", "new_value", "old_value"]);
+
+/**
+ * The API's answer as it is passed on below the summary. Text that someone else wrote reaches the model there too, so it gets the
+ * summary's care: an owner's own text (a claim's fields and a history entry's values) is left out, every string is one plain line with
+ * no control or invisible characters, and a registrant's name is cut like the summary's. Everything else is the API's, key for key.
+ */
+export function minimized(value: unknown, key = ""): unknown {
+  if (OWNER_TEXT_KEYS.has(key) && value !== null && value !== undefined) return OWNER_TEXT_LEFT_OUT;
+  if (typeof value === "string") return key === "name" ? clip(value) : plain(value);
+  if (Array.isArray(value)) return value.map(item => minimized(item));
+  if (isObject(value)) return Object.fromEntries(Object.entries(value).map(([name, item]) => [name, minimized(item, name)]));
+  return value;
+}
+
 /** The name a registrant gave an agent, quoted, or a note that there is none. */
 const named = (value: unknown) => {
   const flat = str(value);
-  return flat === null ? "(no name)" : quoted(flat);
+  return flat === null ? "(no name)" : quoted(clip(flat));
 };
 
 const NOT_SHAPED = "The answer is not in the shape this summary expects. The full JSON is below.";

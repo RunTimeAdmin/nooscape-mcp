@@ -2,7 +2,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
 import { CHAINS, NooscapeError, SOLANA_REGISTRIES, type CheckSubject, type NooscapeClient } from "./client.js";
-import { summarizeAgent, summarizeCheck, summarizeHistory, summarizeSearch, summarizeStats } from "./summaries.js";
+import { minimized, summarizeAgent, summarizeCheck, summarizeHistory, summarizeSearch, summarizeStats } from "./summaries.js";
 import { VERSION } from "./version.js";
 
 /**
@@ -30,7 +30,7 @@ const registry = z.enum(SOLANA_REGISTRIES).optional().describe("Solana only, whe
 const READ_ONLY = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true } as const;
 
 function ok(summary: string, answer: unknown): CallToolResult {
-  return { content: [{ type: "text", text: summary }, { type: "text", text: JSON.stringify(answer, null, 2) }] };
+  return { content: [{ type: "text", text: summary }, { type: "text", text: JSON.stringify(minimized(answer), null, 2) }] };
 }
 
 function refused(message: string): CallToolResult {
