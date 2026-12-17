@@ -70,6 +70,11 @@ for (const [chainName, label] of [["ethereum", "Ethereum"], ["base", "Base"], ["
   }
 }
 
+// Base 1028349 publishes a registration file. Its words, once Nooscape has read them, stand in the summary under a label and not in the JSON.
+const declared = await client.callTool({ name: "get_agent", arguments: { chain: "base", id: "1028349" } });
+const declaredJson = declared.isError ? null : JSON.parse(declared.content[1].text).data.self_declared;
+check("get_agent says what the registration file says, or why it cannot", !declared.isError && /egistration file/.test(declared.content[0].text) && (declaredJson?.description === null || /^\(left out here/.test(declaredJson?.description ?? "")), `file_status ${declaredJson?.file_status}`);
+
 await client.close();
 console.log(failures === 0 ? "ALL OK" : `${failures} FAILED`);
 process.exit(failures === 0 ? 0 : 1);
