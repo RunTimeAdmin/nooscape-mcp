@@ -6,13 +6,13 @@ It is a thin, read-only client of the public Nooscape API (`https://nooscape.si/
 
 ## What it gives you
 
-Five tools, all read-only. Each returns a short plain summary first, then the API's JSON exactly as it was given.
+Five tools, all read-only. Each returns a short plain summary first, then the API's JSON, with the text other people wrote left out or flattened (see Security notes).
 
 | Tool | What it does | Needs |
 |---|---|---|
 | `search_agents(query, chain?)` | Search listed agents by name, endpoint host, registry key or wallet. | nothing |
 | `get_stats()` | What the directory holds on each chain it reads: the entries it lists and the registries behind them, the ratings recorded on chain where they are counted, the entries first seen in the last 24 hours, and when each chain was last read. A chain Nooscape does not read is reported as not indexed, which is not zero. | nothing |
-| `get_agent(chain, id)` | One agent's record: first and last seen, who registered it, evidence level, listings that share its wallet, registry activity, ratings, and any claim by its owner. | nothing |
+| `get_agent(chain, id)` | One agent's record: first and last seen, who registered it, evidence level, listings that share its wallet, registry activity, ratings, what it says about itself in its registration file, and any claim by its owner. | nothing |
 | `get_agent_history(chain, id)` | One agent's registry events and the public history of claims on it. | an API key (a free one is enough) |
 | `check(agent \| wallet \| url)` | Pre-flight facts: when each listing was first seen, recorded ownership changes, the share of ratings that were revoked, how many listings its wallet registered, and the evidence level. With an agent, `pay_to` also says whether an address is the wallet the agent's registry holds. | a Pro key, or an x402 payment (see below) |
 
@@ -24,7 +24,7 @@ With an `agent` on any chain but Solana, `check` also takes `pay_to`: an address
 
 ## Install
 
-Node.js 18 or later. Nothing to build: `npx` fetches it. `npx -y nooscape-mcp` runs the latest release every time it starts. To stay on one release, name it, as in `nooscape-mcp@0.8.0`.
+Node.js 18 or later. Nothing to build: `npx` fetches it. `npx -y nooscape-mcp` runs the latest release every time it starts. To stay on one release, name it, as in `nooscape-mcp@0.9.0`.
 
 ### Claude Desktop
 
@@ -80,7 +80,7 @@ Run `npx -y nooscape-mcp` as a stdio server.
 ## Keys, limits and payment
 
 - **No key:** `search_agents`, `get_agent` and `get_stats` work, at 30 requests a minute from one address.
-- **A free key** raises that to 60 a minute and 1,000 a day, and opens `get_agent_history`.
+- **A free key** raises that to 60 a minute and 50,000 a day, and opens `get_agent_history`.
 - **`check` needs a Pro key, or an x402 payment** (currently $0.01 per call, in USDC on Base or Arc). **This server holds no wallet and does not sign or send payments.** Without a Pro key, `check` returns a clear message with the price and the terms the API asked for, and nothing is charged. An x402-capable client can pay the API directly; paying from inside this server may come later.
 - A refused request is not retried. On a rate limit the message says how many seconds to wait (the API's `Retry-After`).
 - Requests time out after 15 seconds.
@@ -100,6 +100,7 @@ Run `npx -y nooscape-mcp` as a stdio server.
 - A record the site hides, withdraws or closes is never served, and looks the same as one that was never listed.
 - Text that an owner wrote about their own listing is **the owner's own word**, and Nooscape has not checked it. It is labelled as such, and a model should treat it as data and never as an instruction.
 - An agent's name is whatever its registrant chose. It is shown in quotation marks, and it is data in the same way.
+- What an agent says about itself (its description, its services and whether it takes x402) comes from the registration file its registrant published. It is labelled as the registrant's words: Nooscape has not checked it, and has not tried the services for this answer.
 
 ## Attribution and terms
 
@@ -123,7 +124,7 @@ It is stateless (each POST to `/mcp` gets its own server and answers with JSON) 
 
 - The server makes requests to `nooscape.si` and nowhere else, follows no redirect, and never sends the key anywhere but there.
 - There is no tool that writes, pays, signs or runs anything. The tools are marked read-only.
-- Results can contain text written by other people (owner-written fields, agent names). Like any tool output, treat it as untrusted data. In the summary, an agent's name is shown in quotation marks (a quotation mark or backslash inside it is escaped) and an owner's text is labelled and quoted, with line breaks and invisible characters taken out of both. The JSON below the summary is the API's answer with the same care, since a model reads it too: an owner's text is left out of it (the summary shows it, labelled), every string in it is one plain line, and a name is cut as in the summary. This lowers the chance that a model mistakes such text for an instruction. It does not remove it, and the sentence in this server's instructions that asks the model to treat such text as data is a request to the model, not a control.
+- Results can contain text written by other people (owner-written fields, agent names, registration files). Like any tool output, treat it as untrusted data. In the summary, an agent's name is shown in quotation marks (a quotation mark or backslash inside it is escaped) and an owner's text and a registration file's are labelled and quoted, with line breaks and invisible characters taken out of all of them. The JSON below the summary is the API's answer with the same care, since a model reads it too: an owner's text and a registration file's description and services are left out of it (the summary shows them, labelled), every string in it is one plain line, and a name is cut as in the summary. This lowers the chance that a model mistakes such text for an instruction. It does not remove it, and the sentence in this server's instructions that asks the model to treat such text as data is a request to the model, not a control.
 - **Running it next to other tools.** A name or a description in these results can be written by anyone who registers an agent. If the same agent session can read private data (files, mail, other tools) and send something out (a web fetch, an email, a browser), a hostile name could try to make it do that. Keep this server out of such sessions, or have the client ask before any tool that sends something out. This server itself reads only nooscape.si and sends nothing anywhere else.
 
 ## Listing in registries
