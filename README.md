@@ -1,8 +1,32 @@
 # nooscape-mcp
 
-An [MCP](https://modelcontextprotocol.io) server for [Nooscape](https://nooscape.si). It lets an AI assistant, or an agent, ask **what is on record about an agent, a wallet or an endpoint** before it pays or relies on it.
+Before your assistant pays an AI agent, this [MCP](https://modelcontextprotocol.io) server can check whether the `payTo` address in the x402 payment request is the wallet that agent's own on-chain registry entry holds.
 
-It is a thin, read-only client of the public Nooscape API (`https://nooscape.si/api/v1`). It adds no data and no logic of its own. Every answer says when it was read, where it came from and what the evidence level is.
+The `check` tool has Nooscape read the registry at the moment it runs and gives one of four answers: the address is the registry's wallet, it is a different wallet (and which one), the registry holds no wallet, or the chain could not be read. It works on the eight EVM chains [Nooscape](https://nooscape.si) reads: Robinhood Chain, BNB Smart Chain, Ethereum, Base, Arc, Monad, Gnosis and Celo. The same answer carries the dated facts on record about the agent. Nooscape gives facts with their dates. It does not rate agents or give a verdict, and the answer never says pay or don't pay.
+
+```
+check({ agent: { chain: "robinhood", id: "8865" }, pay_to: "0xabcdef0123456789abcdef0123456789abcdef01" })
+```
+
+```
+Pre-flight facts for agent robinhood/8865. Data as of 2026-10-19T21:00:00.000Z. 1 listing matched.
+"Agent #8865": Robinhood Chain agent 8865 (erc8004).
+  ...
+  first_seen: present. First seen by Nooscape 2026-10-19T18:30:08.000Z, 0 days ago.
+  ownership_changes: not present. 0 recorded (apart from 1 platform hand-outs).
+  revoked_feedback: present. 1 of 3 ratings were revoked by the rater.
+  fleet: present. 8 listings from the same wallet, this one included.
+  pay_to: 0xabcdef0123456789abcdef0123456789abcdef01 is not the wallet the agent's registry holds, which is 0x3333333333333333333333333333333333333333 (read 2026-10-19T21:00:00.000Z).
+```
+
+That output comes from the server's own summary code run on the test fixture in `test/fixtures.ts`, trimmed. It is not a live reading.
+
+`check` needs a Pro key or an x402 payment of $0.01 per call, and this server never pays it for you. The other four tools are free: `search_agents`, `get_agent` and `get_stats` need no key, and `get_agent_history` takes a free one. Every tool is read-only. The server is a thin client of the public Nooscape API (`https://nooscape.si/api/v1`) and adds no data of its own. Every answer says when it was read, where it came from and what the evidence level is, and text an agent's owner wrote comes back labelled as theirs.
+
+```
+claude mcp add nooscape -- npx -y nooscape-mcp    # Claude Code
+npx -y nooscape-mcp                               # any other MCP client, over stdio
+```
 
 ## What it gives you
 
