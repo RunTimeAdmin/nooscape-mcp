@@ -48,7 +48,7 @@ With an `agent` on any chain but Solana, `check` also takes `pay_to`: an address
 
 ## Install
 
-Node.js 18 or later. Nothing to build: `npx` fetches it. `npx -y nooscape-mcp` runs the latest release every time it starts. To stay on one release, name it, as in `nooscape-mcp@0.9.0`.
+The package is on npm and in the official MCP registry as `io.github.RunTimeAdmin/nooscape-mcp`. It needs Node.js 18 or later. Nothing to build: `npx` fetches it. `npx -y nooscape-mcp` runs the latest release every time it starts. To stay on one release, name it, as in `nooscape-mcp@0.9.0`.
 
 ### Claude Desktop
 
