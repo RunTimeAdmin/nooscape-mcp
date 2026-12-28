@@ -48,7 +48,7 @@ With an `agent` on any chain but Solana, `check` also takes `pay_to`: an address
 
 ## Install
 
-Node.js 18 or later. Nothing to build: `npx` fetches it. `npx -y nooscape-mcp` runs the latest release every time it starts. To stay on one release, name it, as in `nooscape-mcp@0.9.0`.
+The package is on npm and in the official MCP registry as `io.github.RunTimeAdmin/nooscape-mcp`. It needs Node.js 18 or later. Nothing to build: `npx` fetches it. `npx -y nooscape-mcp` runs the latest release every time it starts. To stay on one release, name it, as in `nooscape-mcp@0.9.0`.
 
 ### Claude Desktop
 
@@ -105,7 +105,7 @@ Run `npx -y nooscape-mcp` as a stdio server.
 
 - **No key:** `search_agents`, `get_agent` and `get_stats` work, at 30 requests a minute from one address.
 - **A free key** raises that to 60 a minute and 50,000 a day, and opens `get_agent_history`.
-- **`check` needs a Pro key, or an x402 payment** (currently $0.01 per call, in USDC on Base or Arc). **This server holds no wallet and does not sign or send payments.** Without a Pro key, `check` returns a clear message with the price and the terms the API asked for, and nothing is charged. An x402-capable client can pay the API directly; paying from inside this server may come later.
+- **`check` needs a Pro key, or an x402 payment** (currently $0.01 per call, in USDC on Base or Arc). **This server holds no wallet and does not sign or send payments.** Without a Pro key, `check` returns a clear message with the price and the terms the API asked for, and nothing is charged. An x402-capable client can pay the API directly.
 - A refused request is not retried. On a rate limit the message says how many seconds to wait (the API's `Retry-After`).
 - Requests time out after 15 seconds.
 
@@ -137,23 +137,19 @@ npx -y nooscape-mcp --http                 # http://127.0.0.1:8787/mcp
 npx -y nooscape-mcp --http --port 9000
 ```
 
-It is stateless (each POST to `/mcp` gets its own server and answers with JSON) and is meant for trying the server locally and for hosting later. It is **not deployed anywhere** by this package. Its only sign-in is one shared secret, so:
+It is stateless (each POST to `/mcp` gets its own server and answers with JSON) and is meant for running the server yourself. It is **not deployed anywhere** by this package. Its only sign-in is one shared secret, so:
 
 - It listens on `127.0.0.1` only by default, accepts only a matching `Host` header, and refuses any request that carries an `Origin` header, which is what a web page on another site would send.
 - A `--host` that is not this machine is refused unless `--allow-remote` is given **and `NOOSCAPE_MCP_TOKEN` is set** to a secret of at least 24 characters (a container needs both, to listen inside the container). Every request must then carry it as `Authorization: Bearer <secret>`, and any other gets a 401 before the server looks at what was asked. The same holds on this machine whenever the variable is set. Make a secret with `openssl rand -hex 24`. Off this machine the `Host` and `Origin` checks do not apply, because the server cannot know its public name.
-- The secret is one for everybody, not a login for each caller, and it is sent in the clear unless something in front of the server adds TLS. Put a reverse proxy with TLS in front of it, and keep the secret as you keep the API key. Everyone who has it uses the server's one `NOOSCAPE_API_KEY` and shares its limits. A hosted version for many callers would need per-caller keys, limits and a log, which this is not.
+- The secret is one for everybody, not a login for each caller, and it is sent in the clear unless something in front of the server adds TLS. Put a reverse proxy with TLS in front of it, and keep the secret as you keep the API key. Everyone who has it uses the server's one `NOOSCAPE_API_KEY` and shares its limits.
 - A request has 10 seconds to send its headers and 30 seconds to send the whole request, and at most 64 connections are held at once, so a slow or idle caller cannot hold the server open and the API sees a bounded number of requests at a time.
 
 ## Security notes
 
 - The server makes requests to `nooscape.si` and nowhere else, follows no redirect, and never sends the key anywhere but there.
 - There is no tool that writes, pays, signs or runs anything. The tools are marked read-only.
-- Results can contain text written by other people (owner-written fields, agent names, registration files). Like any tool output, treat it as untrusted data. In the summary, an agent's name is shown in quotation marks (a quotation mark or backslash inside it is escaped) and an owner's text and a registration file's are labelled and quoted, with line breaks and invisible characters taken out of all of them. The JSON below the summary is the API's answer with the same care, since a model reads it too: an owner's text and a registration file's description and services are left out of it (the summary shows them, labelled), every string in it is one plain line, and a name is cut as in the summary. This lowers the chance that a model mistakes such text for an instruction. It does not remove it, and the sentence in this server's instructions that asks the model to treat such text as data is a request to the model, not a control.
+- Results can contain text written by other people (owner-written fields, agent names, registration files). Like any tool output, treat it as untrusted data. In the summary, an agent's name is shown in quotation marks (a quotation mark or backslash inside it is escaped) and an owner's text and a registration file's are labelled and quoted, with line breaks and invisible characters taken out of all of them. The JSON below the summary is the API's answer with the same care, since a model reads it too: an owner's text and a registration file's description and services are left out of it (the summary shows them, labelled), every string in it is one plain line, and a name is cut as in the summary. This lowers the chance that a model mistakes such text for an instruction.
 - **Running it next to other tools.** A name or a description in these results can be written by anyone who registers an agent. If the same agent session can read private data (files, mail, other tools) and send something out (a web fetch, an email, a browser), a hostile name could try to make it do that. Keep this server out of such sessions, or have the client ask before any tool that sends something out. This server itself reads only nooscape.si and sends nothing anywhere else.
-
-## Listing in registries
-
-The package is on npm and in the official MCP registry (`io.github.RunTimeAdmin/nooscape-mcp`), which reads `server.json`. `manifest.json` is an [MCPB](https://github.com/modelcontextprotocol/mcpb) manifest, for a Smithery stdio bundle.
 
 ## Development
 
